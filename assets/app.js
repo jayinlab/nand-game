@@ -196,7 +196,7 @@ function openStage(i) {
   const s = STAGES[i];
   const v = rec(s.id);
   cur = {
-    i, s, sel: null, undo: [], msg: '', pass: false, round: 0, hintOpen: false, nearMsg: '',
+    i, s, sel: null, undo: [], msg: '', pass: false, round: 0, hintOpen: false, nearMsg: '', fullMsg: '',
     circ: !temp(s) && v.circ ? JSON.parse(JSON.stringify(v.circ)) : { parts: [], wires: {} },
     table: s.random ? randomTable(s.random) : null,
     sub: s.pool ? pickPool(s) : null,
@@ -509,11 +509,14 @@ function checkHtml() {
   if (cur.pass && s.rounds && cur.round < s.rounds) after = `<button data-a="round" class="primary">${s.pool ? '다음 문제' : '다음 표'} →</button>`;
   else if (cur.pass && next) after = `<a class="btn primary" href="#s/${next.id}">다음: ${next.id} ${next.title} →</a>`;
   else if (cur.pass) after = `<a class="btn primary" href="#">목록으로</a>`;
+  // [정답]은 [확인] 옆, 통과하면 같은 자리에 [다음] — 손이 위아래로 오가지 않게(재희 11-28)
+  const t = cur.sub || s, canFull = (t.hints || []).length > 0;
   return `<div class="check">
-    ${cur.pass ? '' : `<button data-a="check" class="primary">확인</button>`}
+    ${cur.pass ? '' : `<div class="checkrow">${canFull ? `<button data-a="full">정답</button>` : ''}<button data-a="check" class="primary">확인</button></div>`}
+    ${!cur.pass && cur.fullMsg ? `<p class="nearmsg">${cur.fullMsg}</p>` : ''}
+    ${after}
     ${cur.msg ? `<p class="msg ${cur.pass ? 'good' : 'badmsg'}">${cur.msg}</p>` : ''}
     ${cur.pass && cur.medal ? medalCard(s.book, cur.medal) : ''}
-    ${after}
     ${cur.pass && cur.share ? `<button data-a="share">기록 남기기</button>` : ''}
   </div>`;
 }
@@ -1132,9 +1135,9 @@ function hintBox(s) {
   if (!hs.length) return '';
   let h = `<div class="hints"><div class="hintbar">`;
   h += `<button data-a="hint" class="${cur.hintOpen ? 'on' : ''}">${cur.hintOpen ? '힌트 접기' : '힌트'}</button>`;
-  h += `<button data-a="full">정답</button></div>`;
+  h += `</div>`;
   if (cur.hintOpen) h += hs.map((t, k) => `<p><span class="hn">${k + 1}</span>${t}</p>`).join('');
-  h += cur.nearMsg ? `<p class="nearmsg">${cur.nearMsg}</p>` : `<small class="nearnote">힌트·정답은 판을 바꿔요 — 되돌리기로 돌아올 수 있어요</small>`;
+  h += cur.nearMsg ? `<p class="nearmsg">${cur.nearMsg}</p>` : `<small class="nearnote">힌트는 판을 바꿔요 — 되돌리기로 돌아올 수 있어요</small>`;
   return h + '</div>';
 }
 
@@ -1232,7 +1235,7 @@ function fullSol() {
     change((c) => { c.parts = circ.parts; c.wires = circ.wires; });
     cur.sel = null;
   }
-  cur.nearMsg = `정답을 놓았어요 — 「확인」을 눌러 돌려 봐요.`;
+  cur.fullMsg = `정답을 놓았어요 — 옆 「확인」을 눌러 돌려 봐요.`;
 }
 
 function near() {
@@ -1422,13 +1425,14 @@ function tapTarget(t) {
     } else if (a === 'full') {
       fullSol();
     } else if (a === 'check') {
+      cur.fullMsg = '';
       check();
     } else if (a === 'round') {
       if (cur.s.random) cur.table = randomTable(cur.s.random);
       if (cur.s.pool) { cur.sub = pickPool(cur.s, cur.sub); cur.hintOpen = false; cur.ttAll = false; }
       cur.live = {}; cur.stepAt = null;
       cur.circ = { parts: [], wires: {} };
-      cur.undo = []; cur.pass = false; cur.msg = ''; cur.nearMsg = '';
+      cur.undo = []; cur.pass = false; cur.msg = ''; cur.nearMsg = ''; cur.fullMsg = '';
       setupTask();
       window.scrollTo(0, 0);
     }
