@@ -12,6 +12,38 @@ try { save = JSON.parse(localStorage.getItem(SAVE)) || {}; } catch (e) { save = 
 const persist = () => { try { localStorage.setItem(SAVE, JSON.stringify(save)); } catch (e) { /* 저장 못 해도 판은 돈다 */ } };
 const rec = (id) => save[id] || (save[id] = { solved: false, best: null, count: 0, circ: null });
 
+// 11-28 1~4부 개편(연습을 덜고 만든 부품을 다음 칸에서 다시 쓰는 한 줄로) — 예전 번호의 기록을 새 번호로 옮긴다.
+// 둘이 한 칸으로 합쳐진 곳은 풂·횟수를 합치고, 판(circ)·최고 기록은 새 칸과 똑같던 쪽 것을 쓴다. 지운 칸의 기록은 버린다.
+const IDS = 'nand-game:ids', IDS_NOW = '2';
+const REMAP = {
+  '1-1': '1-1', '1-2': '1-2', '1-3': '1-3', '1-4': '1-4', '1-6': '1-5', '1-8': '1-6', '1-13': '1-7', '1-14': '1-8', '1-16': '1-9', '1-20': '1-10',
+  '2-1': '2-1', '2-3': '2-2', '2-6': '2-3', '2-8': '2-4', '2-7': '2-4', '2-10': '2-5', '2-12': '2-6', '2-14': '2-7', '2-16': '2-8', '2-17': '2-9', '2-19': '2-10', '2-18': '2-10', '2-20': '2-11',
+  '3-1': '3-1', '3-3': '3-2', '3-5': '3-3', '3-7': '3-4', '3-12': '3-5', '3-10': '3-6', '3-9': '3-6', '3-13': '3-7', '3-14': '3-8', '3-15': '3-9', '3-16': '3-10',
+  '4-1': '4-1', '4-2': '4-2', '4-3': '4-3', '4-5': '4-4', '4-6': '4-5', '4-8': '4-6', '4-9': '4-7', '4-11': '4-8', '4-12': '4-9', '4-14': '4-10', '4-16': '4-11', '4-18': '4-12', '4-19': '4-13', '4-20': '4-14', '4-21': '4-15',
+};
+const NEW_SHAPE = new Set(['2-3']); // 출력이 바뀐 칸 — 예전 판은 맞지 않는다
+const MERGED_SECOND = new Set(['2-7', '2-18', '3-9']); // 합쳐진 칸의 덜 닮은 쪽 — 풂·횟수만
+function remapSave(old) {
+  const out = {};
+  for (const [k, v] of Object.entries(old)) {
+    if (!/^[1-4]-\d+$/.test(k)) { out[k] = v; continue; }
+    const to = REMAP[k];
+    if (!to || !v) continue;
+    const r = out[to] || (out[to] = { solved: false, best: null, count: 0, circ: null });
+    r.solved = r.solved || !!v.solved;
+    r.count = (r.count || 0) + (v.count || 0);
+    if (MERGED_SECOND.has(k) || NEW_SHAPE.has(to)) continue;
+    for (const [f, x] of Object.entries(v)) if (f !== 'solved' && f !== 'count') r[f] = x;
+  }
+  return out;
+}
+try {
+  if (localStorage.getItem(IDS) !== IDS_NOW) {
+    if (Object.keys(save).length) { save = remapSave(save); persist(); }
+    localStorage.setItem(IDS, IDS_NOW);
+  }
+} catch (e) { /* 없어도 됨 */ }
+
 const idxOf = (id) => STAGES.findIndex((s) => s.id === id);
 const unlocked = (i) => ALL || i === 0 || !!(save[STAGES[i - 1].id] || {}).solved;
 const maxStars = (s) => (s.par ? 2 : 1);
