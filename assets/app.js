@@ -1504,7 +1504,7 @@ function renderList() {
   const solved = STAGES.filter((s) => (save[s.id] || {}).solved).length;
   const pct = Math.round((solved / STAGES.length) * 100);
   const emblem = `<svg class="emblem" viewBox="0 0 120 64" aria-hidden="true"><path d="M4 20H34M4 44H34M92 32H116" class="ew"/><path d="M30 8H58A24 24 0 0 1 58 56H30Z" class="eb"/><circle cx="88" cy="32" r="5" class="eb"/><circle cx="4" cy="20" r="3.5" class="ep"/><circle cx="4" cy="44" r="3.5" class="ep"/><circle cx="116" cy="32" r="3.5" class="ep"/></svg>`;
-  let h = `<header class="hero">${emblem}<h1>NAND 게임</h1><p>NAND 게이트 하나에서 시작해 GPU까지. 만든 부품은 다음 단계에서 상자 하나가 되고, 같은 개념을 여러 번 다르게 풀며 손에 익혀요.</p>
+  let h = `<header class="hero">${emblem}<h1>NAND 게임</h1><p>NAND 게이트 하나에서 시작해 GPU까지. 만든 부품은 상자 하나가 되어 다음 칸의 재료로 쓰이고, 그 위에 또 쌓여요.</p>
   <div class="meter"><div class="mrow"><b>${solved}</b><span>/ ${STAGES.length} 풂</span><span class="mpct">${pct}%</span></div><div class="mbar"><i style="width:${pct}%"></i></div>
   ${shelfHtml()}
   ${firstOpen >= 0 ? `<a class="btn primary go" href="#s/${STAGES[firstOpen].id}">이어서 ${STAGES[firstOpen].id} ${STAGES[firstOpen].title} →</a>` : ''}</div></header>`;
