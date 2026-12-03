@@ -92,7 +92,7 @@ summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
 .hints .hn { flex: none; width: 20px; height: 20px; line-height: 20px; border-radius: 50%; text-align: center; font-size: 12px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
 .hintbar { display: flex; gap: 8px; margin: 8px 0 4px; }
 .hintbar button { flex: 1; margin: 0; }
-.hintbar button.on { color: var(--accent); border-color: var(--accent); }
+.checkrow button.on, .hintbar button.on { color: var(--accent); border-color: var(--accent); }
 .hints .nearnote { display: block; font-size: 12px; }
 .hints .nearmsg { color: var(--ink); }
 .subq { padding: 8px 10px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
@@ -178,11 +178,12 @@ summary { cursor: pointer; color: var(--accent); padding: 4px 0; }
 .tt tbody tr { cursor: pointer; }
 .tt tr.cur td { background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .tt tr.cur td.bad { background: color-mix(in srgb, var(--x) 22%, transparent); }
-.check { margin: 16px 0; display: grid; gap: 10px; justify-items: start; }
+.check { margin: 12px 0 4px; display: grid; gap: 10px; justify-items: start; }
 .check .primary { min-width: 140px; justify-content: center; }
 .checkrow { display: flex; gap: 8px; width: 100%; }
 .checkrow button { flex: 1; margin: 0; justify-content: center; }
-.check > .btn.primary { width: 100%; }
+.check > .btn.primary, .check > button.primary { width: 100%; justify-content: center; }
+.check .hints { width: 100%; }
 .msg { margin: 0; }
 .msg.good { color: var(--ok); font-weight: 600; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--ok) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); animation: pop .35s ease-out; }
 @keyframes pop { from { transform: scale(.94); opacity: 0; } }

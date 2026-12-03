@@ -512,8 +512,7 @@ function renderStage() {
   <div class="tools">${tools}</div>
   <div class="palette">${avail.map((t) => `<button data-add="${t}">${gateIcon(t)}${t}<small>${PARTS[t].cost}</small></button>`).join('')}</div>
   <p class="cost">NAND ${cost}개 몫${s.par ? ` · 별 두 개는 ${s.par}개 이하` : ''}${v.best != null ? ` · 최고 ${v.best}` : ''}</p>
-  ${spec.seq ? timeline(spec) : truthTable(spec)}
-  ${checkHtml()}`;
+  ${spec.seq ? timeline(spec) : truthTable(spec)}`;
 }
 
 function headHtml() {
@@ -525,7 +524,7 @@ function headHtml() {
     <p>${s.text}</p>
     ${s.only ? `<p class="rule">쓸 수 있는 부품: ${s.only.join(', ')}만</p>` : ''}
     ${cur.sub ? `<p class="subq">이번 문제 · <b>${cur.sub.id} ${cur.sub.title}</b> — ${cur.sub.text}</p>` : ''}
-    ${hintBox(cur.sub || s)}
+    ${checkHtml()}
   </section>`;
 }
 
@@ -541,15 +540,16 @@ function checkHtml() {
   if (cur.pass && s.rounds && cur.round < s.rounds) after = `<button data-a="round" class="primary">${s.pool ? '다음 문제' : '다음 표'} →</button>`;
   else if (cur.pass && next) after = `<a class="btn primary" href="#s/${next.id}">다음: ${next.id} ${next.title} →</a>`;
   else if (cur.pass) after = `<a class="btn primary" href="#">목록으로</a>`;
-  // [정답]은 [확인] 옆, 통과하면 같은 자리에 [다음] — 손이 위아래로 오가지 않게(재희 11-28)
-  const t = cur.sub || s, canFull = (t.hints || []).length > 0;
+  // [힌트]·[정답]·[확인]은 맨 위 한 줄, 통과하면 같은 자리에 [다음] — 바로바로 넘어가게(재희 12-03)
+  const t = cur.sub || s, hs = t.hints || [];
+  const hintBtn = hs.length ? `<button data-a="hint" class="${cur.hintOpen ? 'on' : ''}">${cur.hintOpen ? '힌트 접기' : '힌트'}</button>` : '';
+  const fullBtn = hs.length ? `<button data-a="full">정답</button>` : '';
   return `<div class="check">
-    ${cur.pass ? '' : `<div class="checkrow">${canFull ? `<button data-a="full">정답</button>` : ''}<button data-a="check" class="primary">확인</button></div>`}
-    ${!cur.pass && cur.fullMsg ? `<p class="nearmsg">${cur.fullMsg}</p>` : ''}
-    ${after}
+    ${cur.pass ? after : `<div class="checkrow">${hintBtn}${fullBtn}<button data-a="check" class="primary">확인</button></div>`}
     ${cur.msg ? `<p class="msg ${cur.pass ? 'good' : 'badmsg'}">${cur.msg}</p>` : ''}
     ${cur.pass && cur.medal ? medalCard(s.book, cur.medal) : ''}
     ${cur.pass && cur.share ? `<button data-a="share">기록 남기기</button>` : ''}
+    ${cur.pass ? '' : hintBox(t)}
   </div>`;
 }
 
@@ -738,7 +738,6 @@ function renderAsm() {
   else if (isDrv(t)) h += `<p class="ttnote">한 줄 = 드라이버 함수 하나 · GPU 일은 SUBMIT 뒤 WAIT_FENCE(또는 끝)에서 돌아요</p>`;
   else if (isCu(t)) h += `<p class="ttnote">처음엔 v0 = ${(t.asm.wgs || 1) > 1 ? '워크그룹 안 작업 번호' : '작업 번호'}${(t.asm.waves || 1) > 1 ? `(웨이브 ${t.asm.waves}: 0~${t.asm.waves * 4 - 1})` : ''}${t.asm.wgReg != null ? ` · s${t.asm.wgReg} = 워크그룹 번호` : ''}, 적지 않은 칸·레지스터는 0 · 한 줄 = 한 사이클 · 굵은 테두리 칸이 답을 볼 칸</p>`;
   else if (vec) h += `<p class="ttnote">처음엔 v0 = 레인 번호(단순화), 적지 않은 레지스터는 0 · 걸음 수는 끝 줄을 빼고 세요${t.asm.exec != null ? ` · EXEC 레인 ${lanesOf(t.asm.exec)}만 켜짐` : ''}</p>`;
-  h += checkHtml();
   app.innerHTML = h;
 }
 
@@ -1043,7 +1042,6 @@ function renderPm4() {
     h += `<tr data-a="ptest" data-t="${k}" class="${k === cur.tsel ? 'cur' : ''}"><td>${k + 1}</td><td>${inTxt}</td><td class="want gap">${wTxt}</td><td class="gap ${prog.length ? (ok ? 'ok' : 'bad') : 'none'}">${prog.length ? got : '–'}</td></tr>`;
   });
   h += '</tbody></table>';
-  h += checkHtml();
   app.innerHTML = h;
 }
 // ---------- 9부 레지스터 배정 ----------
@@ -1078,7 +1076,6 @@ function renderRa() {
     h += `<tr data-a="rtest" data-t="${k}" class="${k === cur.tsel ? 'cur' : ''}"><td>${k + 1}</td><td>${memTxt(x.mem) || '–'}</td><td class="want gap">${memTxt(w.mem)}${x.maxCycles != null ? ` · ${x.maxCycles}사이클 안` : ''}</td><td class="gap ${r ? (ok ? 'ok' : 'bad') : 'none'}">${got}</td></tr>`;
   });
   h += '</tbody></table>';
-  h += checkHtml();
   app.innerHTML = h;
 }
 function checkRa() {
@@ -1160,16 +1157,16 @@ function asmAction(a, t) {
 }
 
 // ---------- 힌트 ----------
-// 왼쪽 [힌트] = 글 힌트를 펼치며 정답 가까이 놓기(나머지 몇 개는 직접), 오른쪽 [정답] = 정답을 통째로 놓기(재희 11-19).
+// [힌트] = 글 힌트를 펼치며 정답 가까이 놓기(나머지 몇 개는 직접), [정답] = 정답을 통째로 놓기(재희 11-19). 버튼은 checkHtml 맨 위 한 줄에(12-03).
 // 정답을 써도 별은 그대로 받는다.
 function hintBox(s) {
   const hs = s.hints || [];
   if (!hs.length) return '';
-  let h = `<div class="hints"><div class="hintbar">`;
-  h += `<button data-a="hint" class="${cur.hintOpen ? 'on' : ''}">${cur.hintOpen ? '힌트 접기' : '힌트'}</button>`;
-  h += `</div>`;
+  let h = `<div class="hints">`;
+  if (cur.fullMsg) h += `<p class="nearmsg">${cur.fullMsg}</p>`;
+  else if (cur.nearMsg) h += `<p class="nearmsg">${cur.nearMsg}</p>`;
+  else h += `<small class="nearnote">힌트·정답은 판을 바꿔요 — 되돌리기로 돌아올 수 있어요</small>`;
   if (cur.hintOpen) h += hs.map((t, k) => `<p><span class="hn">${k + 1}</span>${t}</p>`).join('');
-  h += cur.nearMsg ? `<p class="nearmsg">${cur.nearMsg}</p>` : `<small class="nearnote">힌트는 판을 바꿔요 — 되돌리기로 돌아올 수 있어요</small>`;
   return h + '</div>';
 }
 
@@ -1267,7 +1264,7 @@ function fullSol() {
     change((c) => { c.parts = circ.parts; c.wires = circ.wires; });
     cur.sel = null;
   }
-  cur.fullMsg = `정답을 놓았어요 — 옆 「확인」을 눌러 돌려 봐요.`;
+  cur.fullMsg = `정답을 놓았어요 — 「확인」을 눌러 돌려 봐요.`;
 }
 
 function near() {
